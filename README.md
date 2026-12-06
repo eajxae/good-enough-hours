@@ -10,7 +10,7 @@ The idea behind it: a finished thing that gets shared beats a perfect thing that
 
 ## What it does
 
-- The character types for a while, then looks up, and the window fades into a daydream.
+- The character types for a while, stretches and yawns, then looks up, and the window fades into a daydream.
 - The sky, the wall clock and the calendar follow your local time. Today is marked in red.
 - A slider lets you preview the sky at any hour.
 - The sticky notes on the wall open the latest devlog entry.
@@ -34,4 +34,4 @@ Every release gets one short entry with the same three parts: what I made, what 
 - A version slider, so visitors can scrub back through every release of the scene.
 - A "ship it" moment where the work goes out the window before it is perfect.
 - Ambient sound: keyboard, rain, city hum.
-- In-between frames for the character.
+- Smoother in-between frames for the character.

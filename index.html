@@ -83,9 +83,9 @@ button,input{font:inherit;color:inherit}
       <h2 id="logh">Devlog, v0.1</h2>
       <p class="draft">Draft entry. Rewrite it in your own words.</p>
       <dl>
-        <div><dt>What I made</dt><dd>One scene, drawn entirely in code, now with shading and texture: a dithered sky, wood grain, glass reflections and a monitor glow at night. A character types, looks up, and the window fades into a daydream. The sky, clock and calendar follow your local time. The room is a work-from-home gaming setup, with a golden retriever puppy on the rug.</dd></div>
+        <div><dt>What I made</dt><dd>One scene, drawn entirely in code, with shading and texture: a dithered sky, wood grain, glass reflections and a monitor glow at night. A character types, looks up, and the window fades into a daydream. The sky, clock and calendar follow your local time. The room is a work-from-home gaming setup, with a golden retriever puppy on the rug.</dd></div>
         <div><dt>Harder than expected</dt><dd>One sky for all 24 hours. Every hour is a blend between a few hand-picked palettes, and sunset needed two of its own.</dd></div>
-        <div><dt>Left rough on purpose</dt><dd>The character has two poses and no in-between frames. There is no sound. There are only two daydreams. It shipped anyway.</dd></div>
+        <div><dt>Left rough on purpose</dt><dd>The character has three poses (typing, a stretch and yawn, looking up) and snaps between them. There is no sound. There are only two daydreams. It shipped anyway.</dd></div>
       </dl>
     </section>
   </aside>
@@ -123,7 +123,7 @@ let K=sample(12);
 const lit=h=>css(mix(hex(h),K.amb,K.amt));
 
 /* ---- state ---- */
-let state='type',stateT=0,dream=0,dreamIdx=0,override=null,motionT=0;
+const STRETCH=2.8;let state='type',stateT=0,dream=0,dreamIdx=0,override=null,motionT=0;
 const lines=[{len:9,max:14,ind:0,col:0},{len:12,max:12,ind:2,col:1},{len:3,max:17,ind:2,col:2}];
 let typeAcc=0;
 const WX=64,WY=16,WW=104,WH=70,HOR=WY+WH;
@@ -319,23 +319,38 @@ function draw(now){
   /* chair armrest in front of the body */
   R(110,100,13,2,chD);R(110,100,13,1,chH);R(118,102,2,6,chD);
   const rim=.12+.2*day;
-  if(state==='type'){
+  if(state!=='gaze'){
+    const st=state==='stretch',sp=st?Math.min(1,stateT/STRETCH):0,hold=st&&sp>.22&&sp<.82;
+    if(st){
+      /* stretch: both arms swing forward and up overhead, then back down */
+      const k0=sp<.22?sp/.22:sp>.82?(1-sp)/.18:1,k=k0*k0*(3-2*k0),reach=hold?Math.sin((sp-.22)/.6*Math.PI):0,rad=d=>d*Math.PI/180;
+      const limb=(x0,y0,x1,y1,w,col)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;for(let i=0;i<=n;i++)R(Math.round(x0+(x1-x0)*i/n)-(w>>1),Math.round(y0+(y1-y0)*i/n)-(w>>1),w,w,col)};
+      const arm=(sx,sy,a0,a1,f0,f1,far)=>{const a=rad(a0+(a1-a0)*k),f=rad(f0+(f1-f0)*k),U=10+3*k,ex=sx+Math.cos(a)*U,ey=sy+Math.sin(a)*U,L=12+3*k+reach*2,
+          hx=ex+Math.cos(f)*L,hy2=ey+Math.sin(f)*L,mx=ex+(hx-ex)*.45,my=ey+(hy2-ey)*.45;
+        limb(sx,sy,ex,ey,5,far?sh3:sh2);limb(ex,ey,mx,my,4,far?sh2:sh);limb(mx,my,hx,hy2,3,far?skin2:skin);
+        R(Math.round(mx)-2,Math.round(my)-1,4,2,far?sh:shH);R(Math.round(hx)-2,Math.round(hy2)-2,4,4,far?skin2:skin);if(!far)R(Math.round(hx)-2,Math.round(hy2)-2,3,1,skinH)};
+      arm(108,90,124,258,186,270,true);arm(111,89,122,264,184,277,false);
+    }
+    c.save();if(hold)c.translate(1,-1);
     const hy=70;R(106,hy,10,12,skin);R(105,hy+1,12,10,skin);R(104,hy+6,1,2,skin);R(106,hy+11,8,1,skin2);R(113,hy+8,3,3,skin2);
     R(105,hy+3,2,4,skinH);
     R(104,hy-3,15,5,hair);R(114,hy,5,9,hair);R(115,hy+9,3,1,hair);R(106,hy-5,3,2,hair);R(111,hy-5,4,2,hair);R(117,hy-4,2,2,hair);R(104,hy+1,2,2,hair);R(103,hy-2,1,3,hair);
     [[107,hy-4],[110,hy-2],[115,hy-1],[117,hy+3],[116,hy+7],[105,hy-1]].forEach(p=>R(p[0],p[1],1,1,hairH));
     R(106,hy+3,3,1,hair);
-    if(reduce||(motionT%4)>.15)R(107,hy+5,1,2,lit('#1a1626'));R(106,hy+9,2,1,skin2);
+    if(hold){R(106,hy+5,3,1,lit('#1a1626'));R(105,hy+7,2,2,lit('#5a2030'))}else{if(reduce||(motionT%4)>.15)R(107,hy+5,1,2,lit('#1a1626'));R(106,hy+9,2,1,skin2)}
     A(rim,106,hy-5,11,1,'#ffe8c0');
     /* headset */
     R(107,hy-6,9,1,hs);R(106,hy-5,2,1,hs);R(115,hy-5,2,1,hs);R(113,hy-5,2,7,hs);R(111,hy+2,5,7,hs);R(112,hy+3,3,5,hsA);R(113,hy+4,1,3,lit('#ffc2cf'));R(111,hy+2,5,1,lit('#463c6a'));
     R(106,hy+10,5,1,hs);R(105,hy+9,2,1,hs);
     if(K.amt>.2){A(.24,104,hy+1,4,10,'#8fc7e8');A(.12,106,86,3,12,'#8fc7e8')}
+    c.restore();
+    if(!st){
     const bob=reduce?0:Math.floor(motionT*9)%2;
     R(86,95+bob,4,2,skin2);
     for(let i=0;i<10;i++){const x=108-Math.round(i*.55);R(x,87+i,5,1,sh2);R(x,87+i,1,1,sh);R(x+4,87+i,1,1,sh3)}
     R(97,94,8,4,sh);R(97,94,8,1,shH);R(97,97,8,1,sh2);R(102,96,5,2,sh2);R(96,94,2,4,shH);
     R(92,95,4,3,skin);R(92,95,4,1,skinH);R(92,97,4,1,skin2);R(88,94-bob,5,3,skin);R(88,94-bob,4,1,skinH);R(89,96-bob,3,1,skin2);
+    }
   }else{
     const hy=69;R(106,hy-3,12,14,hair);R(105,hy-2,14,12,hair);R(104,hy,1,8,hair);R(119,hy,1,7,hair);R(107,hy-5,3,2,hair);R(112,hy-5,4,2,hair);R(117,hy-4,2,2,hair);
     [[108,hy-4],[110,hy-1],[115,hy],[107,hy+3],[112,hy+2],[117,hy+4],[109,hy+6],[114,hy+7],[111,hy+9]].forEach(p=>R(p[0],p[1],1,1,hairH));
@@ -363,11 +378,11 @@ function draw(now){
 /* ---- loop ---- */
 const statusEl=document.getElementById('status'),toggle=document.getElementById('toggle');
 function setState(s){state=s;stateT=0;if(s==='gaze')dreamIdx++;
-  statusEl.textContent=s==='type'?'Typing.':'Looking up. The window shows what they are imagining.';
+  statusEl.textContent=s==='type'?'Typing.':s==='stretch'?'Stretching.':'Looking up. The window shows what they are imagining.';
   toggle.textContent=s==='type'?'Look up':'Get back to work'}
 function step(dt){
   stateT+=dt;
-  if(!reduce){motionT+=dt;if(state==='type'&&stateT>18)setState('gaze');else if(state==='gaze'&&stateT>11)setState('type')}
+  if(!reduce){motionT+=dt;if(state==='type'&&stateT>18)setState('stretch');else if(state==='stretch'&&stateT>STRETCH)setState('gaze');else if(state==='gaze'&&stateT>11)setState('type')}
   const target=state==='gaze'&&(reduce||stateT>1)?1:0;
   dream=reduce?target:Math.max(0,Math.min(1,dream+Math.sign(target-dream)*dt*.7));
   if(state==='type'&&!reduce){typeAcc+=dt;while(typeAcc>.13){typeAcc-=.13;const l=lines[lines.length-1];
@@ -377,7 +392,7 @@ let last=performance.now(),acc=0;
 function frame(t){const dt=Math.min(.25,(t-last)/1000);last=t;acc+=dt;
   if(acc>=.08){step(acc);acc=0;draw(new Date());syncSky()}
   requestAnimationFrame(frame)}
-toggle.addEventListener('click',()=>{setState(state==='type'?'gaze':'type');if(reduce){step(0);draw(new Date())}});
+toggle.addEventListener('click',()=>{setState(state==='type'?(reduce?'gaze':'stretch'):'type');if(reduce){step(0);draw(new Date())}});
 
 /* ---- sky control ---- */
 const slider=document.getElementById('skytime'),out=document.getElementById('skyout'),realBtn=document.getElementById('skyreal');
