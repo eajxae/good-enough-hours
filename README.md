@@ -2,6 +2,8 @@
 
 A small pixel-art web app. Someone is working late at their desk. Every so often they look up, and the window shows what they are imagining. Then they get back to it.
 
+**[Open the live app](https://eajxae.github.io/good-enough-hours/)**
+
 The idea behind it: a finished thing that gets shared beats a perfect thing that never does.
 
 ![The character looking up at a daydream of a beach at sunset](docs/daydream.png)
