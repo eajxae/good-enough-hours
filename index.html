@@ -37,7 +37,7 @@ button,input{font:inherit;color:inherit}
 <main class="page">
   <section aria-label="Scene">
     <div class="stage">
-      <canvas id="scene" width="192" height="144" role="img" aria-label="Pixel art of a person in a headset at a gaming desk by a large window, with a cat asleep on the sill. They type at a computer, then look up at the window, which fades into a daydream."></canvas>
+      <canvas id="scene" width="192" height="144" role="img" aria-label="Pixel art of a person in a headset at a gaming desk by a large window, with a golden retriever puppy on the rug. They type at a computer, then look up at the window, which fades into a daydream."></canvas>
       <button class="notebtn" id="notebtn" type="button" aria-label="Read the devlog entry on the sticky note"></button>
     </div>
     <div class="under">
@@ -83,7 +83,7 @@ button,input{font:inherit;color:inherit}
       <h2 id="logh">Devlog, v0.1</h2>
       <p class="draft">Draft entry. Rewrite it in your own words.</p>
       <dl>
-        <div><dt>What I made</dt><dd>One scene, drawn entirely in code, now with shading and texture: a dithered sky, wood grain, glass reflections and a monitor glow at night. A character types, looks up, and the window fades into a daydream. The sky, clock and calendar follow your local time. The room is a work-from-home gaming setup, with a cat asleep on the sill.</dd></div>
+        <div><dt>What I made</dt><dd>One scene, drawn entirely in code, now with shading and texture: a dithered sky, wood grain, glass reflections and a monitor glow at night. A character types, looks up, and the window fades into a daydream. The sky, clock and calendar follow your local time. The room is a work-from-home gaming setup, with a golden retriever puppy on the rug.</dd></div>
         <div><dt>Harder than expected</dt><dd>One sky for all 24 hours. Every hour is a blend between a few hand-picked palettes, and sunset needed two of its own.</dd></div>
         <div><dt>Left rough on purpose</dt><dd>The character has two poses and no in-between frames. There is no sound. There are only two daydreams. It shipped anyway.</dd></div>
       </dl>
@@ -198,9 +198,11 @@ function draw(now){
   for(let r=0;r<3;r++){const y=130+r*5;R(0,y,W,1,lit('#524049'));
     for(let x=(r*23)%44;x<W;x+=44)R(x,y,1,5,lit('#524049'));
     for(let i=0;i<12;i++)R(Math.floor(rnd(i+r*20,31)*W),y+2+Math.floor(rnd(i+r*20,32)*2),3+Math.floor(rnd(i,33)*6),1,lit(i%3?'#75606a':'#5e4a54'))}
-  R(66,132,78,9,lit('#3f5f96'));R(64,133,82,7,lit('#3f5f96'));R(66,133,78,1,lit('#f3e3c3'));R(66,139,78,1,lit('#f3e3c3'));
-  for(let x=68;x<142;x+=4){R(x,136,2,1,lit('#ff8fa3'));R(x+2,135,1,1,lit('#ffd866'));R(x+2,137,1,1,lit('#ffd866'))}
-  R(64,140,82,1,lit('#2c4470'));
+  const rug=(a,b,col,o)=>{for(let dy=-Math.floor(b);dy<=Math.floor(b);dy++){const hw=Math.round(a*Math.sqrt(Math.max(0,1-(dy/b)*(dy/b))));R(108-hw,136+dy+(o||0),hw*2,1,col)}};
+  c.globalAlpha=.3;rug(54,5.9,SH,2);c.globalAlpha=1;
+  rug(52,5.9,lit('#b09c78'),1);rug(52,5.9,lit('#f3e3c3'));rug(49,5.0,lit('#3f8f96'));rug(42,4.1,lit('#f3e3c3'));rug(40,3.7,lit('#2f747c'));rug(25,2.3,lit('#e0b04a'));rug(21,1.6,lit('#2f747c'));
+  for(let i=0;i<70;i++){const dx=(rnd(i,51)-.5)*96,dy=Math.round((rnd(i,52)-.5)*9);if((dx/47)*(dx/47)+(dy/4.6)*(dy/4.6)<1)R(108+dx,136+dy,1,1,lit(i%2?'#52a8ae':'#27626a'))}
+  for(let k=-2;k<=2;k+=2){R(54,136+k,3,1,lit('#f3e3c3'));R(159,136+k,3,1,lit('#f3e3c3'))}
   if(day>.05)for(let y=130;y<H;y++)A(.10*day,74-(y-130)*2,y,84,1,'#fff0c0');
   /* window view */
   c.save();c.beginPath();c.rect(WX,WY,WW,WH);c.clip();
@@ -219,16 +221,11 @@ function draw(now){
   R(156,81,7,7,lit('#b0603a'));R(155,80,9,2,lit('#c8744a'));R(157,82,1,5,lit('#d08a5a'));R(161,82,2,6,lit('#904a2a'));
   const lf=lit('#3f9a6a'),lf2=lit('#2f7a5a'),lf3=lit('#62b884');
   R(158,71,3,9,lf);R(154,74,4,3,lf2);R(153,73,2,2,lf2);R(161,70,4,3,lf2);R(164,69,2,2,lf2);R(157,67,2,5,lf);R(160,66,2,3,lf2);R(158,72,1,6,lf3);R(155,74,2,1,lf3);R(162,70,2,1,lf3);
-  /* cat asleep on the sill */
-  const ct=lit('#e09a4a'),ct2=lit('#b8722e'),br=reduce?0:(Math.floor(motionT*.6)%2),sw=reduce?0:(Math.sin(motionT*.9)>.6?1:0);
-  A(.2,131,88,20,1,SH);
-  R(133,83-br,13,5+br,ct);R(134,82-br,11,1,ct);R(144,81,7,7,ct);R(144,80,2,1,ct);R(149,80,2,1,ct);R(145,79,1,1,ct2);R(150,79,1,1,ct2);
-  R(136,83-br,1,3,ct2);R(139,83-br,1,3,ct2);R(142,83-br,1,2,ct2);R(146,84,2,1,lit('#3a2418'));R(149,85,1,1,lit('#ff8fa3'));R(147,86,3,2,lit('#f3e3c3'));
-  R(131,85,3,2,ct);R(130+sw,87,2,5,ct);R(130+sw,91,2,1,ct2);
   /* right wall: neon sign, shelves */
-  const G=['.###.','#....','#....','#.###','#...#','#...#','.###.'],nOn=reduce||Math.sin(motionT*1.3)>-.97;
-  for(let k=0;k<4;k++)A((.03+.06*night)*(nOn?1:.3),172+k,13+k,19-k*2,17-k*2,'#ff7ab8');
-  [175,182].forEach(x0=>G.forEach((row,y)=>{for(let x=0;x<5;x++)if(row[x]==='#')R(x0+x,18+y,1,1,nOn?'#ff8fc4':'#8a4a6a')}));
+  const nOn=reduce||Math.sin(motionT*1.3)>-.97,nc=nOn?'#ffedb8':'#8a7a5a';
+  for(let k=0;k<4;k++)A((.03+.06*night)*(nOn?1:.3),171+k,13+k,20-k*2,20-k*2,'#ffe2a0');
+  for(let y=-6;y<=6;y++)for(let x=-6;x<=6;x++)if(x*x+y*y<=30&&(x-3)*(x-3)+(y+1)*(y+1)>22)R(180+x,23+y,1,1,nc);
+  R(187,17,1,3,nc);R(186,18,3,1,nc);R(185,27,1,1,nc);R(188,24,1,1,nc);
   A(.2,175,52,16,1,SH);R(174,50,16,2,fr);R(174,51,16,1,fr2);
   R(176,44,3,4,lit('#ffd866'));R(175,44,1,2,lit('#e8bf4a'));R(179,44,1,2,lit('#e8bf4a'));R(177,48,1,1,lit('#e8bf4a'));R(176,49,3,1,lit('#8a6a20'));
   R(182,45,4,5,lit('#8fc7e8'));R(183,43,2,2,lit('#b9dcf2'));R(183,46,1,1,lit('#1a1626'));R(185,46,1,1,lit('#1a1626'));R(181,46,1,3,lit('#6aa6cc'));R(186,46,1,3,lit('#6aa6cc'));R(187,47,2,3,lit('#ff8fa3'));
@@ -350,6 +347,15 @@ function draw(now){
     R(98,95,8,3,sh);R(98,95,8,1,shH);R(98,97,8,1,sh2);R(97,95,2,3,shH);
     R(93,95,4,3,skin);R(93,95,4,1,skinH);R(90,95,3,3,skin);R(90,97,6,1,skin2);
   }
+  /* golden retriever puppy on the rug: asleep while you type, head up when you look up */
+  {const pg=lit('#e8b860'),pgH=lit('#f6d894'),pgD=lit('#c48f3c'),dk=lit('#2a1c1c'),up=state==='gaze',
+    wag=reduce||!up?0:Math.floor(motionT*6)%2,pb=reduce||up?0:Math.floor(motionT*.6)%2,hy=up?126:130;
+  A(.25,127,137,25,1,SH);
+  R(134,131-pb,14,6+pb,pg);R(135,130-pb,12,1,pg);R(137,130-pb,8,1,pgH);R(134,136,14,1,pgD);R(145,132,4,4,pg);R(146,133,2,2,pgH);
+  if(up){R(148,128-wag,2,5,pg);R(149,126-wag,2,3,pgH)}else{R(147,134,5,2,pg);R(151,134,1,1,pgH)}
+  R(127,136,8,1,pgH);R(136,136,3,1,pgH);
+  R(128,hy,7,6,pg);R(129,hy-1,5,1,pg);R(129,hy,3,1,pgH);R(126,hy+3,3,3,pgH);R(126,hy+3,1,1,dk);R(133,hy,3,6,pgD);R(134,hy+5,2,1,pgD);
+  if(up){R(130,hy+2,1,1,dk);R(127,hy+6,1,1,lit('#ff8fa3'))}else R(129,hy+3,2,1,dk);}
   /* soft vignette */
   A(.1,0,0,3,H,SH);A(.1,W-3,0,3,H,SH);A(.06,3,0,3,H,SH);A(.06,W-6,0,3,H,SH);A(.1,0,H-2,W,2,SH);
 }
