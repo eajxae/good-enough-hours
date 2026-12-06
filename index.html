@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Good Enough Hours</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: the scene is the page. Scene left, a narrow notes column right; stacks on phones. One dusk world, single theme. */
+:root{--ink:#1d1533;--plum:#2c2148;--paper:#f3e3c3;--note:#ffd866;--rose:#ff8fa3;--sky:#8fc7e8;
+  --pixel:"Pixelify Sans","Courier New",monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ink);color:var(--paper);font:400 18px/1.5 var(--pixel);padding:24px 16px 48px}
+h1,h2{font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--note);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.page{max-width:1140px;margin:0 auto;display:grid;grid-template-columns:minmax(0,768px) minmax(0,1fr);gap:32px;align-items:start}
+.stage{position:relative;border:4px solid var(--paper);box-shadow:8px 8px 0 var(--plum);background:#000;line-height:0}
+#scene{display:block;width:100%;height:auto;aspect-ratio:4/3;image-rendering:pixelated;image-rendering:crisp-edges}
+.notebtn{position:absolute;left:2.6%;top:30.5%;width:13.5%;height:11%;background:none;border:0;padding:0;cursor:pointer}
+.notebtn:hover{outline:2px dashed var(--note)}
+.under{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-top:20px}
+.status{margin:0;flex:1 1 240px;min-height:3em}
+.btn{background:var(--note);color:var(--ink);border:0;padding:10px 16px;font-weight:600;cursor:pointer;box-shadow:4px 4px 0 var(--plum)}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--plum)}
+.btn.quiet{background:var(--plum);color:var(--paper);box-shadow:none;border:2px solid var(--paper)}
+@media (max-width:900px){.page{grid-template-columns:minmax(0,1fr);gap:24px}}
+</style>
+<main class="page">
+  <section aria-label="Scene">
+    <div class="stage">
+      <canvas id="scene" width="192" height="144" role="img" aria-label="Pixel art of a person at a desk by a large window. They type at a computer, then look up at the window, which fades into a daydream."></canvas>
+      <button class="notebtn" id="notebtn" type="button" aria-label="Read the devlog entry on the sticky note"></button>
+    </div>
+    <div class="under">
+      <p class="status" id="status" aria-live="polite">Typing.</p>
+      <button class="btn" id="toggle" type="button">Look up</button>
+    </div>
+  </section>
+
+<style>
+.side{display:grid;gap:28px}
+.side h1{font-size:44px}
+.side h2{font-size:24px}
+.lede{margin:12px 0 0;max-width:34ch}
+.sky{display:grid;gap:10px}
+.sky label{font-weight:600}
+.sky input[type=range]{width:100%;accent-color:var(--note)}
+.skyrow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}
+.skyrow output{font-variant-numeric:tabular-nums}
+.log{background:var(--note);color:var(--ink);padding:18px 18px 20px;box-shadow:6px 6px 0 var(--plum);transform:rotate(-.6deg)}
+.log.flash{animation:flash .9s steps(3)}
+@keyframes flash{50%{background:var(--paper)}}
+.log .draft{margin:6px 0 0;font-size:15px}
+.log dl{margin:14px 0 0;display:grid;gap:12px}
+.log dt{font-weight:700}
+.log dd{margin:2px 0 0}
+</style>
+  <aside class="side">
+    <header>
+      <h1>Good Enough Hours</h1>
+      <p class="lede">Someone is working late. Every so often they look up, and the window shows what they are imagining. Then they get back to it.</p>
+    </header>
+
+    <section class="sky" aria-label="Sky time">
+      <label for="skytime">Sky time</label>
+      <input id="skytime" type="range" min="0" max="24" step="0.25" value="12">
+      <div class="skyrow">
+        <output id="skyout" for="skytime"></output>
+        <button class="btn quiet" id="skyreal" type="button">Use my local time</button>
+      </div>
+    </section>
+
+    <section class="log" id="log" tabindex="-1" aria-labelledby="logh">
+      <h2 id="logh">Devlog, v0.1</h2>
+      <p class="draft">Draft entry. Rewrite it in your own words.</p>
+      <dl>
+        <div><dt>What I made</dt><dd>One scene, drawn entirely in code, now with shading and texture: a dithered sky, wood grain, glass reflections and a monitor glow at night. A character types, looks up, and the window fades into a daydream. The sky, clock and calendar follow your local time.</dd></div>
+        <div><dt>Harder than expected</dt><dd>One sky for all 24 hours. Every hour is a blend between a few hand-picked palettes, and sunset needed two of its own.</dd></div>
+        <div><dt>Left rough on purpose</dt><dd>The character has two poses and no in-between frames. There is no sound. There are only two daydreams. It shipped anyway.</dd></div>
+      </dl>
+    </section>
+  </aside>
+</main>
+
+<script>
+(function(){
+const W=192,H=144,cv=document.getElementById('scene'),c=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const css=a=>'rgb('+(a[0]|0)+','+(a[1]|0)+','+(a[2]|0)+')';
+const R=(x,y,w,h,col)=>{c.fillStyle=typeof col==='string'?col:css(col);c.fillRect(x|0,y|0,w,h)};
+const A=(al,x,y,w,h,col)=>{if(al<=0)return;c.globalAlpha=Math.min(1,al);R(x,y,w,h,col);c.globalAlpha=1};
+const rnd=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
+function disc(cx,cy,r,col){for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r+r*.6)R(cx+x,cy+y,1,1,col)}
+function line(x0,y0,x1,y1,col){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);
+  let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx+dy;
+  for(;;){R(x0,y0,1,1,col);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+
+/* ---- sky palettes by hour ---- */
+const N={top:'#0b0a2a',mid:'#1a1746',low:'#2c2560',amb:'#141033',amt:.55,stars:1};
+const D={top:'#5aa7e0',mid:'#9dd0f0',low:'#d9eefa',amb:'#ffffff',amt:0,stars:0};
+const KEYS=[{h:0,...N},{h:4.75,...N},
+ {h:6.25,top:'#3b3a7a',mid:'#c9789a',low:'#ffb98a',amb:'#7a4a7a',amt:.3,stars:.15},
+ {h:8,...D},{h:16,...D},
+ {h:17.75,top:'#6f7fd0',mid:'#f2a0a8',low:'#ffd08a',amb:'#c8647a',amt:.18,stars:0},
+ {h:19,top:'#3a2f78',mid:'#a8588f',low:'#f08a6a',amb:'#5a3070',amt:.38,stars:.4},
+ {h:20.5,...N},{h:24,...N}].map(k=>({...k,top:hex(k.top),mid:hex(k.mid),low:hex(k.low),amb:hex(k.amb)}));
+function sample(h){h=((h%24)+24)%24;let i=0;while(i<KEYS.length-2&&h>=KEYS[i+1].h)i++;
+  const a=KEYS[i],b=KEYS[i+1],t=(h-a.h)/(b.h-a.h);
+  return{top:mix(a.top,b.top,t),mid:mix(a.mid,b.mid,t),low:mix(a.low,b.low,t),amb:mix(a.amb,b.amb,t),
+    amt:a.amt+(b.amt-a.amt)*t,stars:a.stars+(b.stars-a.stars)*t}}
+let K=sample(12);
+const lit=h=>css(mix(hex(h),K.amb,K.amt));
+
+/* ---- state ---- */
+let state='type',stateT=0,dream=0,dreamIdx=0,override=null,motionT=0;
+const lines=[{len:9,max:14,ind:0,col:0},{len:12,max:12,ind:2,col:1},{len:3,max:17,ind:2,col:2}];
+let typeAcc=0;
+const WX=64,WY=16,WW=104,WH=70,HOR=WY+WH;
+
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function bands(top,mid,low,y0,h){const S=9,cs=[];for(let k=0;k<S;k++){const t=k/(S-1);cs.push(css(t<.6?mix(top,mid,t/.6):mix(mid,low,(t-.6)/.4)))}
+  for(let r=0;r<h;r++){let x=0;while(x<WW){const q=k=>Math.max(0,Math.min(S-1,Math.floor(r/h*(S-1)+BAY[(k&3)+((r&3)<<2)]/16)));
+    const v=q(x);let e=x+1;while(e<WW&&q(e)===v)e++;c.fillStyle=cs[v];c.fillRect(WX+x,y0+r,e-x,1);x=e}}}
+
+const FAR=[],NEAR=[];
+(function(){let x=WX-2,i=0;while(x<WX+WW){const w=7+Math.floor(rnd(i,1)*8),h=14+Math.floor(rnd(i,2)*24);FAR.push({x,w,h,i});x+=w+Math.floor(rnd(i,3)*3);i++}
+  x=WX-3;i=40;while(x<WX+WW){const w=9+Math.floor(rnd(i,1)*10),h=6+Math.floor(rnd(i,2)*13);NEAR.push({x,w,h,i});x+=w+1;i++}})();
+
+function drawCity(hour){
+  bands(K.top,K.mid,K.low,WY,WH);
+  if(K.stars>.02){c.globalAlpha=K.stars;for(let i=0;i<34;i++){const tw=reduce?1:(Math.sin(motionT*2+i*1.7)>.75?0:1);
+    if(tw)R(WX+Math.floor(rnd(i,7)*WW),WY+Math.floor(rnd(i,8)*42),1,1,'#fff6d8')}c.globalAlpha=1}
+  const f=(hour-6)/12.75;
+  if(f>0&&f<1){const s=Math.sin(Math.PI*f);disc(WX+8+f*(WW-16),HOR-6-s*52,5,css(mix(hex('#ff9a6a'),hex('#fff3b0'),Math.min(1,s*1.6))))}
+  const hn=hour<12?hour+24:hour,g=(hn-19)/11;
+  if(g>0&&g<1){const s=Math.sin(Math.PI*g),mx=WX+10+g*(WW-20),my=HOR-10-s*46;disc(mx,my,4,'#f4f0d8');disc(mx+2,my-1,3,css(mix(K.top,K.mid,.3)))}
+  const cl=css(mix(K.low,[255,255,255],.55));c.globalAlpha=.85-K.stars*.55;
+  [[0,26,22],[55,38,16],[98,22,26]].forEach((q,i)=>{const x=WX-30+((q[0]+motionT*(1.2+i*.4))%(WW+60));R(x,q[1],q[2],3,cl);R(x+3,q[1]-2,q[2]-9,2,cl);R(x+6,q[1]+3,q[2]-10,1,cl)});
+  c.globalAlpha=1;
+  const farC=mix(K.low,hex('#3a3068'),.45),nearC=mix(K.low,hex('#1a1438'),.72),wa=Math.min(1,K.stars*1.3);
+  FAR.forEach(b=>{R(b.x,HOR-b.h,b.w,b.h,farC);A(.14,b.x,HOR-b.h,1,b.h,'#ffffff');A(.12,b.x+b.w-1,HOR-b.h,1,b.h,'#1a1030');if(rnd(b.i,5)<.4)R(b.x+2,HOR-b.h-4,1,4,farC);if(rnd(b.i,6)<.4)R(b.x+b.w-4,HOR-b.h-2,3,2,farC);if(wa>.05){c.globalAlpha=wa*.8;for(let yy=2;yy<b.h-2;yy+=3)for(let xx=1;xx<b.w-1;xx+=2)if(rnd(b.i*9+xx,yy)<.33)R(b.x+xx,HOR-b.h+yy,1,1,'#ffd866');c.globalAlpha=1}});
+  NEAR.forEach(b=>{R(b.x,HOR-b.h,b.w,b.h,nearC);A(.1,b.x,HOR-b.h,b.w,1,'#ffffff');A(.1,b.x,HOR-b.h,1,b.h,'#ffffff');if(wa>.05){c.globalAlpha=wa;for(let yy=2;yy<b.h-1;yy+=3)for(let xx=1;xx<b.w-1;xx+=3)if(rnd(b.i*5+xx,yy)<.4)R(b.x+xx,HOR-b.h+yy,2,1,'#ffe9a0');c.globalAlpha=1}});
+}
+
+function dreamBeach(){
+  bands(hex('#6a5fb8'),hex('#f08fa0'),hex('#ffd28a'),WY,46);
+  disc(118,WY+46,9,'#fff0b0');
+  R(WX,WY+46,WW,16,'#3f8fb0');R(WX,WY+50,WW,1,'#5aa9c4');R(WX,WY+56,WW,1,'#357f9e');
+  for(let i=0;i<7;i++){const w=4+Math.floor(rnd(i,Math.floor(motionT*3))*10);R(118-w/2+((i%2)*3-1),WY+47+i*2,w,1,'#ffe6a0')}
+  const bx=140+Math.round(Math.sin(motionT*.5)*5);R(bx,WY+48,7,2,'#f3e3c3');for(let i=0;i<6;i++)R(bx+3,WY+42+i,1+i*.6,1,'#ffffff');
+  R(WX,WY+60,WW,10,'#f0d49a');R(WX,WY+60,WW,1,'#fbeac0');for(let i=0;i<20;i++)R(WX+rnd(i,3)*WW,WY+62+rnd(i,4)*7,1,1,'#d8b878');
+  for(let i=0;i<15;i++)R(76+Math.round(i*.35),HOR-2-i*2,3,2,i%2?'#8a5a3a':'#7a4c30');
+  const g='#2f7a5a',g2='#3f9a6a';R(72,53,10,2,g);R(68,55,6,2,g);R(82,52,10,2,g2);R(90,54,6,2,g2);R(78,49,7,2,g2);R(86,49,5,2,g);R(80,56,3,3,g);R(74,57,3,2,g2);
+}
+function dreamCabin(){
+  bands(hex('#101638'),hex('#2a2c6a'),hex('#5a4a8a'),WY,WH);
+  for(let i=0;i<40;i++)if(reduce||Math.sin(motionT*2+i)<.8)R(WX+rnd(i,11)*WW,WY+rnd(i,12)*40,1,1,'#fff6d8');
+  disc(150,30,5,'#f4f0d8');
+  for(let x=0;x<WW;x++){const h=14+Math.round(Math.sin(x*.06)*6+Math.sin(x*.17)*2);R(WX+x,HOR-h-8,1,h+8,'#22305a')}
+  for(let x=0;x<WW;x++){const h=8+Math.round(Math.sin(x*.05+2)*5);R(WX+x,HOR-h,1,h,'#182446')}
+  [[74,70],[84,74],[150,72],[160,76]].forEach(p=>{for(let i=0;i<9;i++)R(p[0]-i*.5,p[1]-9+i,1+i,1,'#123a3a');R(p[0],p[1],1,3,'#3a2a20')});
+  R(112,66,16,10,'#5a3a3a');for(let i=0;i<6;i++)R(110+i,66-6+i-0,20-i*2,1,'#3a2030');
+  for(let i=0;i<6;i++)R(111+i,65-i,18-i*2,1,'#3a2030');
+  R(115,69,4,4,'#ffd866');R(122,70,3,6,'#2a1a1a');R(123,57,2,4,'#3a2030');
+  for(let i=0;i<4;i++){const p=(motionT*.8+i*.25)%1;c.globalAlpha=1-p;R(124+Math.sin(p*5+i)*2,56-p*16,2,2,'#c8c0e0')}c.globalAlpha=1;
+  c.globalAlpha=.25;R(113,76,8,3,'#ffd866');c.globalAlpha=1;
+}
+
+function draw(now){
+  const hour=override!==null?override:now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
+  K=sample(hour);
+  const day=Math.max(0,1-K.amt/.55),night=1-day,SH='#1a1030';
+  /* wall: speckle texture, window bloom, ceiling shadow */
+  R(0,0,W,104,lit('#8a7aa6'));
+  for(let i=0;i<220;i++)R(Math.floor(rnd(i,21)*W),Math.floor(rnd(i,22)*104),1+(i%3===0),1,lit(i%2?'#8272a0':'#9282ae'));
+  for(let k=0;k<5;k++)A(.012+.014*day,50+k*2,4+k*2,132-k*4,98-k*4,'#fff0d0');
+  A(.14,0,0,W,2,SH);A(.08,0,2,W,2,SH);A(.04,0,4,W,3,SH);
+  /* wainscot panels */
+  R(0,104,W,24,lit('#76668f'));R(0,104,W,1,lit('#9a8ab4'));R(0,105,W,1,lit('#5e4f78'));
+  for(let x=10;x<W;x+=30){R(x,109,24,1,lit('#665680'));R(x,109,1,15,lit('#665680'));R(x,124,25,1,lit('#8676a2'));R(x+24,109,1,15,lit('#8676a2'))}
+  R(0,127,W,3,lit('#4a3d66'));R(0,127,W,1,lit('#5e5080'));
+  /* floor planks with grain */
+  R(0,130,W,14,lit('#6a5560'));
+  for(let r=0;r<3;r++){const y=130+r*5;R(0,y,W,1,lit('#524049'));
+    for(let x=(r*23)%44;x<W;x+=44)R(x,y,1,5,lit('#524049'));
+    for(let i=0;i<12;i++)R(Math.floor(rnd(i+r*20,31)*W),y+2+Math.floor(rnd(i+r*20,32)*2),3+Math.floor(rnd(i,33)*6),1,lit(i%3?'#75606a':'#5e4a54'))}
+  if(day>.05)for(let y=130;y<H;y++)A(.10*day,74-(y-130)*2,y,84,1,'#fff0c0');
+  /* window view */
+  c.save();c.beginPath();c.rect(WX,WY,WW,WH);c.clip();
+  drawCity(hour);
+  if(dream>.01){c.globalAlpha=dream;(dreamIdx%2?dreamCabin:dreamBeach)();c.globalAlpha=1}
+  for(let i=0;i<28;i++)A(.09,WX+5+i,WY+36-i,4,1,'#ffffff');
+  for(let i=0;i<16;i++)A(.07,WX+66+i,WY+24-i,2,1,'#ffffff');
+  A(.22,WX,WY,WW,1,SH);A(.12,WX,WY+1,WW,1,SH);A(.14,WX,WY,1,WH,SH);A(.14,117,WY,1,WH,SH);
+  c.restore();
+  /* window frame, sill, plant */
+  const fr=lit('#efe4cf'),fr2=lit('#cdbfa6'),fr3=lit('#a99a84');
+  R(62,14,108,2,fr);R(62,86,108,2,fr2);R(62,14,2,74,fr);R(168,14,2,74,fr2);R(115,16,2,70,fr);R(116,16,1,70,fr2);
+  R(61,13,110,1,fr3);R(170,14,1,74,fr3);R(60,88,112,3,fr);R(60,88,112,1,lit('#fff6e4'));R(60,91,112,1,fr3);
+  A(.2,62,92,110,1,SH);A(.1,64,93,106,1,SH);
+  A(.2,157,88,9,1,SH);
+  R(156,81,7,7,lit('#b0603a'));R(155,80,9,2,lit('#c8744a'));R(157,82,1,5,lit('#d08a5a'));R(161,82,2,6,lit('#904a2a'));
+  const lf=lit('#3f9a6a'),lf2=lit('#2f7a5a'),lf3=lit('#62b884');
+  R(158,71,3,9,lf);R(154,74,4,3,lf2);R(153,73,2,2,lf2);R(161,70,4,3,lf2);R(164,69,2,2,lf2);R(157,67,2,5,lf);R(160,66,2,3,lf2);R(158,72,1,6,lf3);R(155,74,2,1,lf3);R(162,70,2,1,lf3);
+  /* clock */
+  c.globalAlpha=.2;disc(46,27,10,SH);c.globalAlpha=1;
+  disc(44,25,10,lit('#2a2340'));disc(44,25,8,lit('#f3e3c3'));
+  for(let i=-5;i<=5;i++)R(44+i,25+Math.round(Math.sqrt(49-i*i*1.1))-1,1,1,lit('#d8c6a2'));
+  R(38,17,3,1,lit('#4a4268'));R(36,19,1,3,lit('#4a4268'));
+  for(let i=0;i<12;i+=3){const a=i/12*Math.PI*2;R(44+Math.round(Math.sin(a)*7),25-Math.round(Math.cos(a)*7),1,1,lit('#2a2340'))}
+  const hh=now.getHours()%12+now.getMinutes()/60,mm=now.getMinutes(),ss=now.getSeconds();
+  const hand=(v,len,col)=>{const a=v*Math.PI*2;line(44,25,44+Math.sin(a)*len,25-Math.cos(a)*len,col)};
+  hand(mm/60,6,lit('#2a2340'));hand(hh/12,4,lit('#2a2340'));hand(ss/60,7,lit('#e0566f'));R(44,25,1,1,lit('#e0566f'));
+  /* calendar: this month, today in red */
+  A(.2,10,16,24,28,SH);
+  R(8,14,24,28,lit('#f3e3c3'));R(8,14,24,5,lit('#e0566f'));R(8,18,24,1,lit('#b83e58'));R(8,14,24,1,lit('#f07a90'));
+  R(13,13,2,3,lit('#2a2340'));R(25,13,2,3,lit('#2a2340'));R(30,20,2,22,lit('#e2d0ae'));R(8,41,24,1,lit('#cdb992'));
+  const first=new Date(now.getFullYear(),now.getMonth(),1).getDay(),days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),td=now.getDate();
+  for(let d=1;d<=days;d++){const k=first+d-1;R(10+(k%7)*3,22+Math.floor(k/7)*3,2,2,lit(d===td?'#e0566f':d<td?'#8f806a':'#cbbb9a'))}
+  /* sticky notes */
+  A(.2,9,49,9,8,SH);A(.2,21,51,8,7,SH);
+  R(8,47,9,9,lit('#ffd866'));R(8,47,9,2,lit('#e8bf4a'));R(10,50,5,1,lit('#8a6a20'));R(10,52,4,1,lit('#8a6a20'));R(15,54,2,2,lit('#fff0a8'));R(16,55,1,1,lit('#c9a03a'));
+  R(20,49,8,8,lit('#ff8fa3'));R(20,49,8,2,lit('#e0708a'));R(22,52,4,1,lit('#8a3048'));R(22,54,3,1,lit('#8a3048'));
+  /* floor shadows */
+  A(.22,6,130,40,2,SH);A(.12,4,132,44,1,SH);A(.2,100,129,30,2,SH);A(.1,97,131,36,1,SH);A(.18,86,129,12,2,SH);
+  /* far desk leg, chair, legs (behind desk) */
+  R(110,101,3,29,lit('#7a5438'));R(110,101,1,29,lit('#8f6646'));
+  const ch=lit('#3a3350'),chH=lit('#544a74'),chD=lit('#28223a');
+  R(124,82,3,28,ch);R(124,82,1,28,chH);R(121,85,3,15,ch);R(121,85,3,1,chH);R(121,99,3,1,chD);
+  R(104,109,22,3,ch);R(104,109,22,1,chH);R(104,111,22,1,chD);R(114,112,2,12,ch);R(114,112,1,12,chH);
+  R(105,124,20,2,ch);R(105,124,20,1,chH);R(104,126,3,2,chD);R(113,126,3,2,chD);R(122,126,3,2,chD);
+  const tr=lit('#2a2a40'),trH=lit('#3e3e5c'),trD=lit('#1e1e32');
+  R(92,104,22,6,tr);R(93,104,20,1,trH);R(92,109,22,1,trD);R(92,110,5,16,tr);R(92,110,1,16,trH);R(95,110,2,16,trD);R(100,106,6,1,trD);
+  R(88,126,9,3,lit('#1a1626'));R(88,126,5,1,lit('#34304a'));R(88,128,9,1,lit('#7a6e62'));
+  /* desk */
+  R(6,98,110,3,lit('#b0825a'));R(6,98,110,1,lit('#d0a478'));R(6,100,110,1,lit('#8a6040'));
+  for(let i=0;i<9;i++)R(10+Math.floor(rnd(i,41)*98),99,3+Math.floor(rnd(i,42)*6),1,lit('#a07550'));
+  R(8,101,34,29,lit('#8f6646'));R(38,101,4,29,lit('#7a5438'));
+  [103,117].forEach(y=>{R(10,y,27,11,lit('#9c7252'));R(10,y,27,1,lit('#b4895f'));R(10,y+10,27,1,lit('#6e4a30'));R(36,y,1,11,lit('#6e4a30'));
+    R(13,y+3,8,1,lit('#906848'));R(26,y+7,7,1,lit('#906848'));R(20,y+4,7,2,lit('#e6d2ae'));R(20,y+5,7,1,lit('#a8946e'))});
+  A(.28,8,101,105,1,SH);A(.14,8,102,105,1,SH);
+  /* monitor with glow */
+  const gl=.05+.09*night;for(let k=0;k<5;k++){A(gl*.4,13+k*2,59+k,50-k*4,39-k*2,'#8fc7e8');A(gl*.4,15+k,57+k*2,46-k*2,43-k*4,'#8fc7e8')}A(.1+.2*night,16,98,44,1,'#8fc7e8');
+  R(22,66,32,25,lit('#2a2340'));R(22,66,32,1,lit('#463c6a'));R(22,66,1,25,lit('#3a3158'));R(53,67,1,24,lit('#1c1730'));R(22,90,32,1,lit('#1c1730'));
+  R(36,91,4,5,lit('#2a2340'));R(36,91,1,5,lit('#463c6a'));R(31,96,14,2,lit('#3a3350'));R(31,96,14,1,lit('#544a74'));
+  R(24,68,28,21,'#0f1a2e');R(24,68,28,1,'#0a1222');R(24,68,1,21,'#0a1222');
+  const cols=['#7de0b0','#8fc7e8','#ff8fa3','#ffd866'];
+  lines.forEach((l,i)=>R(26+l.ind,70+i*3,l.len,1,cols[l.col]));
+  const L=lines[lines.length-1];if(state==='gaze'||Math.floor(motionT*3)%2||reduce)R(26+L.ind+L.len+1,69+(lines.length-1)*3,1,2,'#f3e3c3');
+  if(!reduce)A(.07,25,69+Math.floor(motionT*5)%19,26,2,'#ffffff');
+  for(let i=0;i<6;i++)A(.06,44+i,74-i,2,1,'#ffffff');
+  R(51,90,1,1,'#7de0b0');
+  /* keyboard, mug */
+  R(58,96,20,2,lit('#d8d0e0'));R(58,97,20,1,lit('#9a8cac'));for(let x=59;x<77;x+=2)R(x,96,1,1,lit('#f6f0fc'));
+  R(48,92,6,6,lit('#e0566f'));R(54,93,2,3,lit('#e0566f'));R(55,94,1,1,lit('#8a7aa6'));R(48,92,6,1,lit('#f3e3c3'));R(49,93,1,4,lit('#f08a9c'));R(53,93,1,5,lit('#b83e58'));
+  if(!reduce){c.globalAlpha=.5;for(let i=0;i<3;i++){const p=(motionT*.5+i/3)%1;R(50+Math.round(Math.sin(p*6+i)*1),90-p*9,1,2,'#f3e3c3')}c.globalAlpha=1}
+  /* character */
+  const skin=lit('#c98a62'),skin2=lit('#a96e4a'),skinH=lit('#e0a47a'),hair=lit('#2a1c1c'),hairH=lit('#4e3430'),
+    sh=lit('#4a7fc0'),sh2=lit('#3a66a0'),sh3=lit('#2e5288'),shH=lit('#7aa8de');
+  R(107,85,12,1,sh);R(106,86,14,20,sh);R(117,86,3,20,sh2);R(119,88,1,18,sh3);R(106,104,14,2,sh2);R(106,105,14,1,sh3);
+  R(109,92,1,7,sh2);R(113,97,1,6,sh2);R(111,101,2,1,sh2);R(107,85,10,1,shH);R(106,86,1,5,shH);
+  R(110,82,4,3,skin2);R(108,84,7,2,shH);R(111,84,2,2,sh2);
+  const rim=.12+.2*day;
+  if(state==='type'){
+    const hy=70;R(106,hy,10,12,skin);R(105,hy+1,12,10,skin);R(104,hy+6,1,2,skin);R(106,hy+11,8,1,skin2);R(113,hy+8,3,3,skin2);
+    R(112,hy+5,2,3,skin2);R(112,hy+5,1,1,skinH);R(105,hy+3,2,4,skinH);
+    R(104,hy-3,15,5,hair);R(114,hy,5,9,hair);R(115,hy+9,3,1,hair);R(106,hy-5,3,2,hair);R(111,hy-5,4,2,hair);R(117,hy-4,2,2,hair);R(104,hy+1,2,2,hair);R(103,hy-2,1,3,hair);
+    [[107,hy-4],[112,hy-4],[110,hy-2],[115,hy-1],[117,hy+3],[116,hy+6],[105,hy-1]].forEach(p=>R(p[0],p[1],1,1,hairH));
+    R(106,hy+3,3,1,hair);
+    if(reduce||(motionT%4)>.15)R(107,hy+5,1,2,lit('#1a1626'));R(106,hy+9,2,1,skin2);
+    A(rim,106,hy-5,11,1,'#ffe8c0');
+    if(K.amt>.2){A(.24,104,hy+1,4,10,'#8fc7e8');A(.12,106,86,3,12,'#8fc7e8')}
+    const bob=reduce?0:Math.floor(motionT*9)%2;
+    R(104,87,5,10,sh2);R(104,87,1,9,sh);R(108,88,1,9,sh3);R(92,94,14,4,sh);R(92,97,14,1,sh2);R(92,94,14,1,shH);R(91,94,2,4,shH);
+    R(82,95,9,3,skin);R(82,97,9,1,skin2);R(82,95,9,1,skinH);R(77,94-bob,5,3,skin);R(77,94-bob,4,1,skinH);R(79,96-bob,3,1,skin2);
+  }else{
+    const hy=69;R(106,hy-3,12,14,hair);R(105,hy-2,14,12,hair);R(104,hy,1,8,hair);R(119,hy,1,7,hair);R(107,hy-5,3,2,hair);R(112,hy-5,4,2,hair);R(117,hy-4,2,2,hair);
+    [[108,hy-4],[113,hy-4],[110,hy-1],[115,hy],[107,hy+3],[112,hy+2],[117,hy+4],[109,hy+6],[114,hy+7],[111,hy+9]].forEach(p=>R(p[0],p[1],1,1,hairH));
+    R(107,hy+11,9,2,skin2);R(108,hy+11,6,1,skin);R(104,hy+5,1,3,skin2);R(119,hy+5,1,2,skin2);
+    A(rim+.1,107,hy-5,10,1,'#ffe8c0');A(rim,105,hy-2,1,8,'#ffe8c0');
+    R(104,87,5,10,sh2);R(104,87,1,9,sh);R(108,88,1,9,sh3);R(94,95,12,3,sh);R(94,97,12,1,sh2);R(94,95,12,1,shH);R(93,95,2,3,shH);
+    R(85,95,8,3,skin);R(85,97,8,1,skin2);R(85,95,7,1,skinH);
+  }
+  /* soft vignette */
+  A(.1,0,0,3,H,SH);A(.1,W-3,0,3,H,SH);A(.06,3,0,3,H,SH);A(.06,W-6,0,3,H,SH);A(.1,0,H-2,W,2,SH);
+}
+
+/* ---- loop ---- */
+const statusEl=document.getElementById('status'),toggle=document.getElementById('toggle');
+function setState(s){state=s;stateT=0;if(s==='gaze')dreamIdx++;
+  statusEl.textContent=s==='type'?'Typing.':'Looking up. The window shows what they are imagining.';
+  toggle.textContent=s==='type'?'Look up':'Get back to work'}
+function step(dt){
+  stateT+=dt;
+  if(!reduce){motionT+=dt;if(state==='type'&&stateT>18)setState('gaze');else if(state==='gaze'&&stateT>11)setState('type')}
+  const target=state==='gaze'&&(reduce||stateT>1)?1:0;
+  dream=reduce?target:Math.max(0,Math.min(1,dream+Math.sign(target-dream)*dt*.7));
+  if(state==='type'&&!reduce){typeAcc+=dt;while(typeAcc>.13){typeAcc-=.13;const l=lines[lines.length-1];
+    if(l.len<l.max)l.len++;else{lines.push({len:0,max:5+Math.floor(Math.random()*16),ind:[0,2,2,4][Math.floor(Math.random()*4)],col:Math.floor(Math.random()*4)});if(lines.length>6)lines.shift()}}}
+}
+let last=performance.now(),acc=0;
+function frame(t){const dt=Math.min(.25,(t-last)/1000);last=t;acc+=dt;
+  if(acc>=.08){step(acc);acc=0;draw(new Date());syncSky()}
+  requestAnimationFrame(frame)}
+toggle.addEventListener('click',()=>{setState(state==='type'?'gaze':'type');if(reduce){step(0);draw(new Date())}});
+
+/* ---- sky control ---- */
+const slider=document.getElementById('skytime'),out=document.getElementById('skyout'),realBtn=document.getElementById('skyreal');
+const fmt=h=>{h=((h%24)+24)%24;let H=Math.floor(h),M=Math.floor((h-H)*60+1e-6);const ap=H<12?'am':'pm';H=H%12||12;return H+':'+String(M).padStart(2,'0')+' '+ap};
+function syncSky(){
+  if(override===null){const n=new Date(),h=n.getHours()+n.getMinutes()/60;if(document.activeElement!==slider)slider.value=h;out.textContent=fmt(h)+', your local time'}
+  else out.textContent=fmt(override)+', preview';
+  realBtn.hidden=override===null}
+slider.addEventListener('input',()=>{override=parseFloat(slider.value);syncSky();if(reduce)draw(new Date())});
+realBtn.addEventListener('click',()=>{override=null;syncSky();if(reduce)draw(new Date())});
+
+/* ---- sticky note opens the devlog ---- */
+const log=document.getElementById('log');
+document.getElementById('notebtn').addEventListener('click',()=>{log.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});log.focus({preventScroll:true});log.classList.remove('flash');void log.offsetWidth;log.classList.add('flash')});
+
+draw(new Date());syncSky();
+if(reduce)setInterval(()=>{step(1);draw(new Date());syncSky()},1000);else requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
