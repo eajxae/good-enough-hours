@@ -28,6 +28,7 @@ Every release gets one short entry with the same three parts: what I made, what 
 | Version | Entry |
 | --- | --- |
 | v0.1 | [First scene](devlog/v0.1.md) |
+| v0.2 | [A room with a personality](devlog/v0.2.md) |
 
 ## Ideas for later
 
