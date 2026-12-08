@@ -11,15 +11,16 @@ The idea behind it: a finished thing that gets shared beats a perfect thing that
 ## What it does
 
 - The character types for a while, stretches and yawns, then looks up, and the window fades into a daydream.
+- Now and then they get up to sort the bookshelf by colour, water the plant, or play fetch with the puppy.
 - The sky, the wall clock and the calendar follow your local time. Today is marked in red.
 - A slider lets you preview the sky at any hour.
 - The sticky notes on the wall open the latest devlog entry.
 
-![The same desk at night, with the city lit up](docs/night.png)
+![The same room at night, with the character sorting the bookshelf](docs/night.png)
 
 ## Run it
 
-Open `index.html` in a browser. There is no build step and nothing to install. The whole scene is drawn in code on one small canvas (192 by 144 pixels) and scaled up.
+Open `index.html` in a browser. There is no build step and nothing to install. The whole scene is drawn in code on one small canvas (272 by 160 pixels) and scaled up.
 
 ## Devlog
 
